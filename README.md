@@ -35,7 +35,7 @@ After a change to a script or style, run `npm run stamp`, so that browsers load 
 
 ## Sources
 
-- Map imagery: NASA Blue Marble Next Generation (public domain)
+- Map imagery: NASA Blue Marble Next Generation (public domain), drawn on a globe with WebGL (`js/globe.js`)
 - Borders, land and country names: Natural Earth (public domain)
 - Airports: OurAirports (public domain)
 - Fonts: DM Sans and Space Mono (SIL Open Font License)

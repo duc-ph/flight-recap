@@ -1,6 +1,7 @@
 import { parseFlights, orderFlights, inRange, checkFlights, rangeLabel, buildPrompt } from "./flights.js";
 import { buildTimeline, planTiming, camera } from "./timeline.js";
-import { Tiles, prepareMap, drawFrame } from "./draw.js";
+import { prepareMap, drawFrame } from "./draw.js";
+import { Globe } from "./globe.js";
 import { compose, RATE } from "./music.js";
 import { exportVideo, canExport } from "./export.js";
 
@@ -266,12 +267,15 @@ function refresh() {
   stopSound();
   if (player.playing) start();
   else paint();
-  scene.tiles.preload(tl, $("view").width).then(paint, () => {});
+  scene.globe.preload(views(), $("view").width).then(paint, () => {});
 }
 
 // ---------- preview ----------
 
 const view = $("view"), pen = view.getContext("2d", { alpha: false });
+
+/** The camera at every tenth of a second, to know which parts of the map to load. */
+const views = () => Array.from({ length: Math.ceil(tl.duration * 10) }, (_, i) => camera(tl, i / 10));
 
 function paint() {
   if (tl) drawFrame(pen, tl, player.t, scene);
@@ -335,7 +339,7 @@ $("play").addEventListener("click", () => setPlaying(!player.playing));
 $("seek").addEventListener("input", (e) => {
   player.t = Math.min(e.target.value * tl.duration, tl.duration - 0.01);
   if (player.playing) start();
-  else scene.tiles.ready(camera(tl, player.t), view.width).then(paint, () => {});
+  else scene.globe.ready(camera(tl, player.t), view.width).then(paint, () => {});
   paint();
 });
 $("sound").addEventListener("click", () => {
@@ -365,7 +369,7 @@ $("make").addEventListener("click", async () => {
   const wake = await navigator.wakeLock?.request("screen").catch(() => null);
   try {
     stage.textContent = "Loading the map in full detail.";
-    await scene.tiles.preload(tl, 1080, (p) => ($("bar").value = p * 0.1));
+    await scene.globe.preload(views(), 1080, (p) => ($("bar").value = p * 0.1));
     job.signal.throwIfAborted();
     let tracks = null;
     if (state.music) {
@@ -410,10 +414,10 @@ try {
   const [ports, map] = await Promise.all([json("airports.json"), json("map.json"),
     document.fonts.load('600 40px "DM Sans"'), document.fonts.load('400 40px "Space Mono"')]);
   airports = new Map(ports.map(([code, city, country, lat, lon, size]) => [code, { code, city, country, lat, lon, size }]));
-  scene = { tiles: new Tiles(new URL("assets/tiles", base).href), map: prepareMap(map), miles: false };
+  scene = { globe: new Globe(new URL("assets/tiles", base).href), map: prepareMap(map), miles: false };
   player.t = 0;
   refresh();
-  await scene.tiles.ready(camera(tl, 0.5), view.width).catch(() => {});
+  await scene.globe.ready(camera(tl, 0.5), view.width).catch(() => {});
   $("loading").hidden = true;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
     player.t = 5;
@@ -421,5 +425,5 @@ try {
   } else setPlaying(true);
 } catch (e) {
   console.error(e);
-  $("loading").textContent = "The map did not load. Check your connection and reload the page.";
+  $("loading").textContent = /WebGL/.test(e.message) ? e.message : "The map did not load. Check your connection and reload the page.";
 }

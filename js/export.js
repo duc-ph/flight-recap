@@ -59,7 +59,7 @@ export async function exportVideo(tl, scene, sound, { onProgress, signal }) {
     let rest = performance.now();
     for (let i = 0; i < total; i++) {
       const t = i / FPS;
-      await scene.tiles.ready(camera(tl, t), W);
+      await scene.globe.ready(camera(tl, t), W);
       drawFrame(ctx, tl, t, scene);
       const frame = new VideoFrame(canvas, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / FPS) });
       enc.encode(frame, { keyFrame: i % 60 === 0 });

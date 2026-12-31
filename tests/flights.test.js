@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseFlights, orderFlights, checkFlights, inRange, validDate, rangeLabel, shortDate, buildPrompt } from "../js/flights.js";
 import { stamped } from "../tools/stamp.js";
-import { buildTimeline, camera, distanceKm, BEAT, MAP_H, FOCUS_Y, W, near } from "../js/timeline.js";
+import { buildTimeline, camera, projector, atArc, progress, currentIndex, inPicture, toVec, distanceKm, BEAT, near } from "../js/timeline.js";
 
 const airports = new Map(JSON.parse(readFileSync(new URL("../assets/airports.json", import.meta.url)))
   .map(([code, city, country, lat, lon, size]) => [code, { code, city, country, lat, lon, size }]));
@@ -61,39 +61,59 @@ test("filters and labels the time frame", () => {
 const hubs = "SFO HKG SGN NRT LHR JFK GRU SYD DXB SIN LAX CDG AKL SCL ANC HEL".split(" ");
 const many = (n) => Array.from({ length: n }, (_, i) => ({ date: `${2000 + Math.floor(i / 12)}-01-01`, from: hubs[(i * 7) % 16], to: hubs[((i + 1) * 7) % 16] }));
 
-test("camera is smooth, finite and inside the map for any number of flights", () => {
+/** Walk through a video: the globe must turn smoothly, and the plane must stay in the picture. */
+function watch(tl, name, visible = 1) {
+  let prev = null, frames = 0, seen = 0;
+  for (let t = 0; t < tl.duration; t += 1 / 30) {
+    const c = camera(tl, t);
+    assert.ok(c.every(Number.isFinite), `${name} t=${t}`);
+    if (prev) {
+      const moved = Math.hypot((near(c[0], prev[0]) - prev[0]) * Math.cos((c[1] * Math.PI) / 180), c[1] - prev[1]) * (Math.PI / 180) * c[2];
+      assert.ok(Math.abs(near(c[0], prev[0]) - prev[0]) < 9, `${name} t=${t.toFixed(2)} spins: ${prev} -> ${c}`);
+      assert.ok(moved < 190 && Math.abs(Math.log(c[2] / prev[2])) < 0.2, `${name} t=${t.toFixed(2)} jumps: ${prev} -> ${c}`);
+    }
+    prev = c;
+    const f = tl.flights[currentIndex(tl, t)];
+    if (!f || t < f.t0) continue;
+    frames++;
+    seen += inPicture(projector(c)(atArc(f.arc, progress(f, t))));
+  }
+  assert.ok(seen / frames >= visible, `${name}: plane in view in ${seen} of ${frames} frames`);
+}
+const trip = (codes) => codes.split(" ").slice(1).map((to, i) => ({ date: "2026-01-01", from: codes.split(" ")[i], to }));
+
+test("the globe turns smoothly for any number of flights", () => {
   for (const [n, target] of [[1, 60], [15, 60], [40, 60], [200, 60], [600, 30], [200, 180]]) {
     const tl = buildTimeline(many(n), airports, { title: "x", target });
-    let prev = null;
-    for (let t = 0; t < tl.duration; t += 1 / 30) {
-      const c = camera(tl, t);
-      assert.ok(c.every(Number.isFinite), `n=${n} t=${t}`);
-      assert.ok(c[1] + (FOCUS_Y / W) * c[2] <= 180.01 && c[1] - ((MAP_H - FOCUS_Y) / W) * c[2] >= -180.01, `n=${n} t=${t} leaves the map: ${c}`);
-      if (prev) prev[0] = near(prev[0], c[0]);    // a jump to another copy of the world does not show
-      if (prev) assert.ok(Math.abs(c[0] - prev[0]) / prev[2] < 0.2 && Math.abs(c[1] - prev[1]) / prev[2] < 0.2, `n=${n} t=${t.toFixed(2)} jumps: ${prev} -> ${c}`);
-      prev = c;
-    }
+    watch(tl, `n=${n}`, tl.quick ? 0 : 1);
     for (const f of tl.flights) assert.ok(f.t1 > f.t0);
     if (n <= 200) assert.ok(tl.duration <= target + 6, `n=${n} lasts ${tl.duration}`);
     assert.ok(Math.abs(tl.end / BEAT - Math.round(tl.end / BEAT)) < 1e-6);
   }
 });
 
-test("speed changes the length, and every speed has a sane camera", () => {
-  const list = many(15), length = (speed) => buildTimeline(list, airports, { speed }).duration;
-  const all = [0.5, 0.75, 1, 1.5, 2, 3, 5].map(length);
-  for (let i = 1; i < all.length; i++) assert.ok(all[i] < all[i - 1] - 1, `lengths ${all}`);
-  for (const speed of [0.5, 0.75, 1.5, 2, 3, 5]) {
-    const tl = buildTimeline(list, airports, { speed });
-    assert.equal(tl.flights.at(-1).t1 <= tl.end + BEAT, true);
-    let prev = null;
-    for (let t = 0; t < tl.duration; t += 1 / 30) {
-      const c = camera(tl, t);
-      if (prev) prev[0] = near(prev[0], c[0]);
-      if (prev) assert.ok(Math.abs(c[0] - prev[0]) / prev[2] < 0.2, `speed ${speed} jumps at ${t}`);
-      prev = c;
+test("the plane stays in view around the world, over the poles and on short hops", () => {
+  for (const codes of ["SGN SFO BOS SGN", "SGN BOS SFO SGN", "JFK HKG JFK HKG JFK", "LHR LAX LHR ANC HEL", "SCL SYD JNB GRU", "LYR TOS OSL LYR",
+    "DAD SGN DAD", "SYD LHR SYD", "AKL MAD AKL", "SFO SFO", "LHR SIN SYD AKL SCL GRU LHR"]) watch(buildTimeline(trip(codes), airports), codes);
+});
+
+test("a trip around the world keeps turning one way, and the ending shows all of it", () => {
+  const tl = buildTimeline(trip("SGN SFO BOS SGN"), airports);
+  const lon = (t) => camera(tl, t)[0], [a, b, c] = tl.flights;
+  assert.ok(near(lon(a.t1), lon(a.t0) + 120) > lon(a.t0) && c.pts.at(-1)[0] - a.pts[0][0] === 360, `${a.pts[0][0]} ${b.pts[0][0]} ${c.pts[0][0]} ${c.pts.at(-1)[0]}`);
+  for (const codes of ["SGN SFO BOS SGN", "LHR SIN SYD AKL SCL GRU LHR", "SGN HKG SFO BOS SFO DFW", "LHR CDG"]) {
+    const tl = buildTimeline(trip(codes), airports), shown = new Set();
+    for (let t = tl.end; t < tl.duration - 0.3; t += 0.05) {
+      for (const f of tl.flights) if (projector(camera(tl, t))(toVec(f.a.lon, f.a.lat))[2] > 0.1) shown.add(f.from);
     }
+    assert.equal(shown.size, new Set(tl.flights.map((f) => f.from)).size, codes);
   }
+});
+
+test("speed changes the length, and every speed has a calm camera", () => {
+  const length = (speed) => buildTimeline(many(15), airports, { speed }).duration, all = [0.5, 0.75, 1, 1.5, 2, 3, 5].map(length);
+  for (let i = 1; i < all.length; i++) assert.ok(all[i] < all[i - 1] - 1, `lengths ${all}`);
+  for (const speed of [0.5, 0.75, 1.5, 2, 3, 5]) watch(buildTimeline(many(15), airports, { speed }), `speed ${speed}`, speed < 2 ? 1 : 0);
 });
 
 test("distances match known great circles", () => {
