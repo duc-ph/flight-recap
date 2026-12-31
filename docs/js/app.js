@@ -7,13 +7,22 @@ import { exportVideo, canExport } from "./export.js";
 const $ = (id) => document.getElementById(id);
 const base = new URL("..", import.meta.url);
 const thisYear = new Date().getFullYear();
-const SAMPLE = parseFlights(`${thisYear}-02-06, LIS, CDG
-${thisYear}-02-06, CDG, NRT
-${thisYear}-02-20, NRT, SYD
-${thisYear}-03-08, SYD, SIN
-${thisYear}-03-12, SIN, LIS
-${thisYear}-07-19, LIS, GRU
-${thisYear}-08-02, GRU, LIS`).flights;
+// A real year of flights, shown until the visitor adds their own.
+const SAMPLE = parseFlights(`2026-01-04, DAD, SGN
+2026-01-17, SGN, HKG
+2026-01-18, HKG, SFO
+2026-02-16, SFO, HKG
+2026-02-17, HKG, SGN
+2026-03-07, SGN, HKG
+2026-03-08, HKG, SFO
+2026-06-13, SFO, BOS
+2026-06-23, BOS, SFO
+2026-09-09, SFO, DFW
+2026-09, DFW, SFO
+2026-12-07, SFO, HKG
+2026-12-08, HKG, SGN
+2026-12-25, SGN, NRT
+2026-12-25, NRT, SFO`).flights;
 
 const store = (() => {
   try {
@@ -229,9 +238,9 @@ function refresh() {
   $("make").disabled = !mine || errors > 0 || !canExport();
   $("make-note").textContent = !canExport() ? "This browser cannot make videos. Open this page in a recent Chrome, Edge or Safari on a computer."
     : errors ? `Fix the ${errors === 1 ? "flight" : `${errors} flights`} marked in red first.`
-    : !mine ? "Add your flights first. The preview shows a sample trip."
+    : !mine ? "Add your flights first. The preview shows an example."
     : `The video will be ${Math.round(tl.duration)} seconds long.${tl.quick ? " With this many flights the camera stays further out. Choose a longer length to see each one closer." : ""}`;
-  $("caption").textContent = mine ? "" : "Sample trip";
+  $("caption").textContent = mine ? "" : `Example: one real year, ${SAMPLE.length} flights`;
   player.t = Math.min(player.t, tl.duration - 0.01);
   sound = null;
   stopSound();
