@@ -89,7 +89,7 @@ canvas { display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: 22px;
 #sound .on, #sound.audible .off { display: none; }
 #sound.audible .on { display: inline; }
 #play::before { content: ""; border-left: 12px solid; border-block: 8px solid transparent; margin-left: 3px; }
-#play.playing::before { width: 12px; height: 14px; border: 0; margin: 0; border-inline: 4px solid; }
+#play.playing::before { width: 4px; height: 16px; border: 0; margin: 0; border-inline: 5px solid; }
 #seek { width: 100%; accent-color: var(--sun); }
 #caption { text-align: center; }
 footer { padding-top: 12px; padding-bottom: 56px; color: var(--soft); font-size: 14px; }
