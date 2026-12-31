@@ -83,9 +83,11 @@ aside { position: sticky; top: 24px; display: grid; gap: 12px; }
 .screen { position: relative; width: min(100%, calc((100vh - 150px) * 9 / 16)); margin: 0 auto; }
 canvas { display: block; width: 100%; aspect-ratio: 9 / 16; border-radius: 22px; background: #0a1a33; box-shadow: 0 0 0 1px var(--line), 0 24px 70px rgba(18, 74, 150, .35); }
 #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--soft); }
-.controls { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; }
+.controls { display: grid; grid-template-columns: 44px 1fr 44px; gap: 12px; align-items: center; }
 .controls button { padding: 6px 12px; font-size: 15px; }
-#play { width: 44px; height: 38px; padding: 0; display: grid; place-items: center; }
+#play, #sound { width: 44px; height: 38px; padding: 0; display: grid; place-items: center; }
+#sound .on, #sound.audible .off { display: none; }
+#sound.audible .on { display: inline; }
 #play::before { content: ""; border-left: 12px solid; border-block: 8px solid transparent; margin-left: 3px; }
 #play.playing::before { width: 12px; height: 14px; border: 0; margin: 0; border-inline: 4px solid; }
 #seek { width: 100%; accent-color: var(--sun); }

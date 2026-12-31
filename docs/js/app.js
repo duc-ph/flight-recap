@@ -320,8 +320,9 @@ $("seek").addEventListener("input", (e) => {
 });
 $("sound").addEventListener("click", () => {
   player.audible = !player.audible;
-  $("sound").textContent = player.audible ? "Sound on" : "Sound off";
-  $("sound").setAttribute("aria-pressed", player.audible);
+  $("sound").classList.toggle("audible", player.audible);
+  $("sound").title = player.audible ? "Turn sound off" : "Turn sound on";
+  $("sound").setAttribute("aria-label", $("sound").title);
   player.ctx ||= new AudioContext({ sampleRate: RATE });
   player.ctx.resume();
   if (player.playing) start();
