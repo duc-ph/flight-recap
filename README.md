@@ -14,7 +14,7 @@ There is no server. The flights stay in the browser, which draws, scores and enc
 ## Run it on your computer
 
 ```
-python3 -m http.server 8000 -d docs
+python3 -m http.server 8000
 ```
 
 Then open http://localhost:8000. There is no build step. Browsers only make videos on `localhost` or over HTTPS.
@@ -25,12 +25,12 @@ Run the tests with `npm test`. They need Node 22 and no packages.
 
 | Path | Content |
 |---|---|
-| `docs/js/flights.js` | Reads and checks the pasted list, and writes the prompt |
-| `docs/js/timeline.js` | Routes, timing and camera |
-| `docs/js/draw.js` | Draws one frame |
-| `docs/js/music.js` | Synthesises the music |
-| `docs/js/export.js` | Encodes the MP4 file with WebCodecs |
-| `tools/build_assets.py` | Builds the map tiles and the airport list in `docs/assets/` |
+| `js/flights.js` | Reads and checks the pasted list, and writes the prompt |
+| `js/timeline.js` | Routes, timing and camera |
+| `js/draw.js` | Draws one frame |
+| `js/music.js` | Synthesises the music |
+| `js/export.js` | Encodes the MP4 file with WebCodecs |
+| `tools/build_assets.py` | Builds the map tiles and the airport list in `assets/` |
 
 ## Sources
 

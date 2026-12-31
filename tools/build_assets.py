@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the static map and airport data in docs/assets/ from public-domain sources.
+"""Build the static map and airport data in assets/ from public-domain sources.
 
   pip install numpy opencv-python-headless fonttools brotli
   python3 tools/build_assets.py CACHE_DIR
@@ -15,7 +15,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-OUT = Path(__file__).resolve().parent.parent / "docs" / "assets"
+OUT = Path(__file__).resolve().parent.parent / "assets"
 SOURCES = {
     "bluemarble.jpg": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/"
                       "bmng-topography-bathymetry/july/world.topo.bathy.200407.3x21600x10800.jpg",

@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseFlights, orderFlights, checkFlights, inRange, validDate, rangeLabel, shortDate, buildPrompt } from "../docs/js/flights.js";
-import { buildTimeline, camera, distanceKm, BEAT, MAP_H, FOCUS_Y, W, near } from "../docs/js/timeline.js";
+import { parseFlights, orderFlights, checkFlights, inRange, validDate, rangeLabel, shortDate, buildPrompt } from "../js/flights.js";
+import { buildTimeline, camera, distanceKm, BEAT, MAP_H, FOCUS_Y, W, near } from "../js/timeline.js";
 
-const airports = new Map(JSON.parse(readFileSync(new URL("../docs/assets/airports.json", import.meta.url)))
+const airports = new Map(JSON.parse(readFileSync(new URL("../assets/airports.json", import.meta.url)))
   .map(([code, city, country, lat, lon, size]) => [code, { code, city, country, lat, lon, size }]));
 const codes = (r) => r.flights.map((f) => `${f.date} ${f.from} ${f.to}`);
 
