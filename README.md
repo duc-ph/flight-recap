@@ -22,6 +22,10 @@ To look at one moment, render a single frame:
 python3 render.py --still 12.5 --out out/frame.png
 ```
 
+The music is an original track that `music.py` synthesises, so there is no licence to clear.
+Flights start on its beats. Change `BEAT` in `render.py` to change the speed of both.
+Use `--silent` to leave the music out.
+
 ## Change the flights
 
 Edit `flights.json`. Give each airport a city name and coordinates, and list the flights in order.

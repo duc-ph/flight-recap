@@ -16,6 +16,8 @@ import cv2
 import numpy as np
 import skia
 
+import music
+
 ROOT = Path(__file__).resolve().parent
 CACHE = ROOT / "cache"
 W, H, MAP_H, FPS = 1080, 1920, 1290, 30
@@ -25,7 +27,8 @@ MAX_LAT = 82.0
 EARTH_KM = 40075         # equator
 TEX_PPD = 60             # pixels per degree of the largest texture level
 LEVELS = 5
-INTRO, OUTRO, GAP = 1.6, 4.5, 0.9
+BEAT = 60 / 126          # flights start on the beats of the music, at 126 bpm
+INTRO, OUTRO, GAP = 3 * BEAT, 4.2, 2 * BEAT
 MAX_VIEW = 105.0         # widest view during a flight, in degrees; longer routes are followed
 BG = 0xFF020B1C
 YELLOW = 0xFFFFD45E
@@ -220,7 +223,7 @@ def load_flights(path):
         span = np.ptp(pts, axis=0)
         fit = max(span[0] * 1.45, span[1] * 1.45 * W / 800, 9)
         gap = GAP if prev and prev != f["from"] else 0     # surface travel: pan, draw no line
-        dur = 2.3 + 1.5 * min(km / 11000, 1)
+        dur = round(4 + 2.5 * min(km / 11000, 1)) * BEAT
         flights.append(dict(a=a, b=b, pts=pts, km=km, before=total, fit=min(fit, MAX_VIEW), gap=gap,
                             t0=t + gap, t1=t + gap + dur, date=f["date"], color=PALETTE[i % len(PALETTE)]))
         t += gap + dur
@@ -246,7 +249,7 @@ def mix(a, b, u):
 
 def progress(f, t):
     """Plane position along the route, 0..1, with a short pause at both ends."""
-    u = min(max((t - f["t0"] - 0.3) / (f["t1"] - f["t0"] - 0.5), 0), 1)
+    u = min(max((t - f["t0"] - 0.2) / (f["t1"] - f["t0"] - 0.35), 0), 1)
     return mix(u, ease(u), 0.75)
 
 
@@ -542,6 +545,7 @@ def main():
     ap.add_argument("--out", type=Path)
     ap.add_argument("--still", type=float, metavar="SECONDS", help="write one frame as an image")
     ap.add_argument("--crf", type=int, default=19)
+    ap.add_argument("--silent", action="store_true", help="leave out the music")
     args = ap.parse_args()
     build_texture()
     out = args.out or ROOT / ("out/frame.png" if args.still is not None else "out/flights.mp4")
@@ -561,8 +565,13 @@ def main():
         parts = pool.map(segment, work, chunksize=1)
     listing = CACHE / "segments.txt"
     listing.write_text("".join(f"file '{p}'\n" for p in parts))
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
-                    "-c", "copy", "-movflags", "+faststart", str(out)], check=True)
+    track = CACHE / "music.wav"
+    sound = []
+    if not args.silent:
+        music.write(track, rec, BEAT)
+        sound = ["-i", str(track), "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-c:a", "aac", "-b:a", "192k"]
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing), *sound,
+                    "-c:v", "copy", "-movflags", "+faststart", str(out)], check=True)
     for p in parts + [listing]:
         Path(p).unlink()
     print(out)
