@@ -238,6 +238,13 @@ def load_flights(path):
                 cities=len({k for f in data["flights"] for k in (f["from"], f["to"])}))
 
 
+def short_date(iso):
+    """2026-01-04 -> JAN 4; a date without a day, 2026-09 -> SEP."""
+    _, month, *day = iso.split("-")
+    name = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split()[int(month) - 1]
+    return f"{name} {int(day[0])}" if day else name
+
+
 def ease(u):
     u = min(max(u, 0), 1)
     return u * u * u * (u * (6 * u - 15) + 10)
@@ -466,7 +473,7 @@ def frame(t):
     rounds = f"{km / EARTH_KM:.2f}× around the Earth"
     if f:
         a = min((t - f["t0"]) / 0.2, 1, (f["t1"] - t) / 0.12)
-        text(c, f"{REC['year']}   /   FLIGHT {cur + 1} OF {len(fl)}", 160, MONO, YELLOW, spacing=1)
+        text(c, f"{short_date(f['date'])}   /   FLIGHT {cur + 1} OF {len(fl)}", 160, MONO, YELLOW, spacing=1)
         text(c, f"{f['a']['city']}  →  {f['b']['city']}", 262, BIG, 0xFFFFFFFF, a)
         text(c, f"{f['km']:,.0f} km", 340, MONO_M, 0xFFE4EEF2, a)
     if t < INTRO:

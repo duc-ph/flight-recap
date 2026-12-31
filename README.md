@@ -29,7 +29,8 @@ Use `--silent` to leave the music out.
 ## Change the flights
 
 Edit `flights.json`. Give each airport a city name and coordinates, and list the flights in order.
-Dates are local to the departure airport. The date and flight number are for reference; the video does not show them.
+Dates are local to the departure airport. If you do not know the day, write only the month, such as `2026-09`.
+The flight number is for reference; the video does not show it.
 
 If a flight does not start where the previous one ended, the camera moves there and no line is drawn.
 
