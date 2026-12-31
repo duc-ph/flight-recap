@@ -5,6 +5,7 @@ import { compose, RATE } from "./music.js";
 import { exportVideo, canExport } from "./export.js";
 
 const $ = (id) => document.getElementById(id);
+if (location.search === "?home") history.replaceState(null, "", location.pathname);   // set by docs/index.html
 const base = new URL("..", import.meta.url);
 const thisYear = new Date().getFullYear();
 // A real year of flights, shown until the visitor adds their own.
