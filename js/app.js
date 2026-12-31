@@ -250,6 +250,7 @@ function refresh() {
   $("list").replaceChildren(...chosen.map((f, i) => row(f, problems[i])));
 
   const good = chosen.filter((_, i) => !problems[i]?.error), mine = good.length > 0, shown = mine ? good : SAMPLE;
+  const over = tl && ended(), share = tl ? player.t / tl.duration : 0;
   showSpeeds(shown);
   tl = buildTimeline(shown, airports, { ...speedOf(state.speed), title: rangeLabel(mine ? range() : null, shown), target: 60,
     withYear: new Set(shown.map((f) => f.date.slice(0, 4))).size > 1 });
@@ -262,10 +263,12 @@ function refresh() {
     : !mine ? "Add your flights first. The preview shows an example."
     : `The video will be ${lasts(tl.duration)} long.${tl.quick ? " At this speed the camera stays further out. Choose a slower one to see each flight closer." : ""}`;
   $("caption").textContent = mine ? "" : `Example: one real year, ${SAMPLE.length} flights`;
-  player.t = Math.min(player.t, tl.duration - 0.01);
+  player.t = share * tl.duration;
   sound = null;
   stopSound();
-  if (player.playing) start();
+  if (over) player.t = 0;
+  if (over) setPlaying(true);                  // a finished preview starts again when the video changes
+  else if (player.playing) start();
   else paint();
   scene.globe.preload(views(), $("view").width).then(paint, () => {});
 }
@@ -278,7 +281,7 @@ const view = $("view"), pen = view.getContext("2d", { alpha: false });
 const views = () => Array.from({ length: Math.ceil(tl.duration * 10) }, (_, i) => camera(tl, i / 10));
 
 function paint() {
-  if (tl) drawFrame(pen, tl, player.t, scene);
+  if (tl) drawFrame(pen, tl, Math.min(player.t, tl.duration - 0.4), scene);   // without the fade to black of the video file
   $("seek").value = player.t / tl.duration;
 }
 
@@ -287,12 +290,11 @@ const clock = () => (player.node ? player.ctx.currentTime - player.started : per
 function loop() {
   if (!player.playing || exporting) return;
   player.t = clock();
-  if (player.t >= tl.duration) {
-    player.t = 0;
-    start();
-  }
+  if (clock() >= tl.duration - 0.01) {         // play once, then rest on the closing picture
+    player.t = tl.duration - 0.01;
+    setPlaying(false);
+  } else requestAnimationFrame(loop);
   paint();
-  requestAnimationFrame(loop);
 }
 
 function stopSound() {
@@ -325,12 +327,15 @@ async function start() {
   player.started = player.ctx.currentTime - player.t;
 }
 
+const ended = () => player.t >= tl.duration - 0.02;
+
 function setPlaying(on) {
   const was = player.playing;
   player.playing = on;
   $("play").classList.toggle("playing", on);
   $("play").setAttribute("aria-label", on ? "Pause" : "Play");
   if (!on) return stopSound();
+  if (ended()) player.t = 0;
   start();
   if (!was) requestAnimationFrame(loop);
 }
