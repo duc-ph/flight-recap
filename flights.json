@@ -1,0 +1,28 @@
+{
+  "year": 2026,
+  "airports": {
+    "DAD": {"city": "Da Nang", "lat": 16.0439, "lon": 108.1994},
+    "SGN": {"city": "Ho Chi Minh City", "lat": 10.8188, "lon": 106.6520},
+    "HKG": {"city": "Hong Kong", "lat": 22.3080, "lon": 113.9185},
+    "NRT": {"city": "Tokyo", "lat": 35.7720, "lon": 140.3929},
+    "SFO": {"city": "San Francisco", "lat": 37.6213, "lon": -122.3790},
+    "DFW": {"city": "Dallas", "lat": 32.8998, "lon": -97.0403},
+    "BOS": {"city": "Boston", "lat": 42.3656, "lon": -71.0096}
+  },
+  "flights": [
+    {"date": "2026-01-04", "from": "DAD", "to": "SGN", "flight": "VJ 625"},
+    {"date": "2026-01-17", "from": "SGN", "to": "HKG", "flight": "CX 764"},
+    {"date": "2026-01-18", "from": "HKG", "to": "SFO", "flight": "CX 872"},
+    {"date": "2026-02-16", "from": "SFO", "to": "HKG", "flight": "CX 879"},
+    {"date": "2026-02-17", "from": "HKG", "to": "SGN", "flight": "CX 721"},
+    {"date": "2026-03-07", "from": "SGN", "to": "HKG", "flight": "CX 766"},
+    {"date": "2026-03-08", "from": "HKG", "to": "SFO", "flight": "CX 872"},
+    {"date": "2026-06-13", "from": "SFO", "to": "BOS", "flight": "UA 1015"},
+    {"date": "2026-06-23", "from": "BOS", "to": "SFO", "flight": "UA 2107"},
+    {"date": "2026-09-09", "from": "SFO", "to": "DFW", "flight": "UA 2842"},
+    {"date": "2026-12-07", "from": "SFO", "to": "HKG", "flight": "UA 869"},
+    {"date": "2026-12-08", "from": "HKG", "to": "SGN", "flight": "UA 152"},
+    {"date": "2026-12-25", "from": "SGN", "to": "NRT", "flight": "UA 7904"},
+    {"date": "2026-12-25", "from": "NRT", "to": "SFO", "flight": "UA 7950"}
+  ]
+}
