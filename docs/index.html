@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flight Reel: your flights as a video</title>
+<meta name="description" content="Turn a year, or a lifetime, of flights into an animated map video. Your own AI assistant finds the flights; the video is made in your browser.">
+<meta name="theme-color" content="#020b1c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23123a75'/><path d='M5 23Q13 7 26 10' fill='none' stroke='%23ff8a75' stroke-width='3' stroke-linecap='round'/><circle cx='26' cy='10' r='4' fill='%23ffd45e'/></svg>">
+<link rel="preload" href="assets/fonts/DMSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Your flights, as a video</h1>
+  <p>Your AI assistant finds the flights in your calendar. This page turns them into an animated map with music. The flights you paste stay in this browser.</p>
+</header>
+<main>
+  <div class="steps">
+    <section aria-labelledby="h-time">
+      <h2 id="h-time">Choose the time frame</h2>
+      <div class="segments" role="radiogroup" aria-labelledby="h-time">
+        <label><input type="radio" name="mode" value="year" checked><span>One year</span></label>
+        <label><input type="radio" name="mode" value="years"><span>Several years</span></label>
+        <label><input type="radio" name="mode" value="life"><span>Whole life</span></label>
+      </div>
+      <div class="years" id="years">
+        <label id="from-label"><span>Year</span><select id="year-from"></select></label>
+        <label id="to-label"><span>To</span><select id="year-to"></select></label>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-ask">
+      <h2 id="h-ask">Ask your AI for your flights</h2>
+      <p>Paste this into an assistant that can see your calendar, such as Claude, ChatGPT or Gemini. It will ask you about anything that is unclear, then give you a list.</p>
+      <div class="prompt">
+        <pre id="prompt" tabindex="0" aria-label="Prompt for your AI assistant"></pre>
+        <button type="button" class="primary" id="copy">Copy prompt</button>
+      </div>
+      <p class="quiet">Copy it, then open <a href="https://claude.ai/new" target="_blank" rel="noopener">Claude</a>, <a href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a> or <a href="https://gemini.google.com/app" target="_blank" rel="noopener">Gemini</a>. Connect your calendar in its settings first.</p>
+    </section>
+
+    <section aria-labelledby="h-paste">
+      <h2 id="h-paste">Paste the answer</h2>
+      <textarea id="paste" rows="5" spellcheck="false" autocomplete="off" aria-labelledby="h-paste" placeholder="2026-03-14, LIS, CDG&#10;2026-03-14, CDG, NRT&#10;2026-09, NRT, LIS"></textarea>
+      <p id="paste-note" role="status"></p>
+      <div id="review" hidden>
+        <div class="review-head"><h3 id="count"></h3><button type="button" class="link" id="clear">Remove all</button></div>
+        <ol id="list"></ol>
+        <button type="button" id="add">Add a flight</button>
+      </div>
+      <button type="button" class="link" id="manual">Or add flights by hand</button>
+      <datalist id="airports"></datalist>
+    </section>
+
+    <section aria-labelledby="h-make">
+      <h2 id="h-make">Make the video</h2>
+      <div class="options">
+        <label><span>Longest length</span><select id="length"><option value="30">30 seconds</option><option value="60" selected>60 seconds</option><option value="90">90 seconds</option><option value="180">3 minutes</option></select></label>
+        <label><span>Distances in</span><select id="unit"><option value="km">Kilometres</option><option value="mi">Miles</option></select></label>
+        <label class="check"><input type="checkbox" id="music" checked><span>Music</span></label>
+      </div>
+      <p id="make-note" class="quiet"></p>
+      <button type="button" class="primary big" id="make" disabled>Make video</button>
+      <div id="working" hidden>
+        <progress id="bar" max="1" value="0" aria-label="Video progress"></progress>
+        <p><span id="stage" role="status"></span> <button type="button" class="link" id="cancel">Cancel</button></p>
+      </div>
+      <div id="done" hidden>
+        <p id="done-note" role="status"></p>
+        <a class="primary big" id="save">Save video</a>
+        <button type="button" id="share" hidden>Share</button>
+      </div>
+      <p id="error" role="alert"></p>
+    </section>
+  </div>
+
+  <aside aria-label="Preview">
+    <div class="screen">
+      <canvas id="view" width="540" height="960" role="img" aria-label="Preview of the video"></canvas>
+      <p id="loading">Loading the map…</p>
+    </div>
+    <div class="controls">
+      <button type="button" id="play" aria-label="Play"></button>
+      <input type="range" id="seek" min="0" max="1" step="0.001" value="0" aria-label="Position in the video">
+      <button type="button" id="sound" aria-pressed="false">Sound off</button>
+    </div>
+    <p id="caption" class="quiet"></p>
+  </aside>
+</main>
+<footer>
+  <p>Distances are great-circle distances. Map: NASA Blue Marble and Natural Earth. Airports: OurAirports. The music is original and free to use.</p>
+</footer>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
