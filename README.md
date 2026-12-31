@@ -20,6 +20,7 @@ python3 -m http.server 8000
 Then open http://localhost:8000. There is no build step. Browsers only make videos on `localhost` or over HTTPS.
 
 Run the tests with `npm test`. They need Node 22 and no packages.
+After a change to a script or style, run `npm run stamp`, so that browsers load the new version.
 
 ## Files
 

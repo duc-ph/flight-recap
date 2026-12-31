@@ -85,19 +85,22 @@ function bestCut(flights) {
   return best;
 }
 
-/** `target` is the longest wanted length in seconds. */
-export function buildTimeline(list, airports, { title = "", withYear = false, target = 60 } = {}) {
-  const natural = list.map((f) => {
-    const km = distanceKm(airports.get(f.from), airports.get(f.to));
-    return 4 + 2.5 * Math.min(km / 11000, 1);
-  });
-  const isGap = (i) => i > 0 && list[i - 1].to !== list[i].from;
-  const gaps = list.filter((_, i) => isGap(i)).length;
-  const room = (target - INTRO - OUTRO) / BEAT;
-  const scale = Math.min(1, (room - 2 * gaps) / natural.reduce((a, b) => a + b, 0));
-  const quick = scale < 0.6;                  // too many flights for a zoom on each: keep the camera calm
-  const packed = Math.min(1, room / natural.reduce((a, b) => a + b, 0));
+/** Length of every flight in beats. Without a `speed`, the video plays at normal speed but lasts at most `target` seconds. */
+export function planTiming(list, airports, { speed = null, target = 60 } = {}) {
+  const natural = list.map((f) => 4 + 2.5 * Math.min(distanceKm(airports.get(f.from), airports.get(f.to)) / 11000, 1));
+  const sum = natural.reduce((a, b) => a + b, 0), room = (target - INTRO - OUTRO) / BEAT;
+  const isGap = list.map((f, i) => i > 0 && list[i - 1].to !== f.from);
+  const scale = speed ? 1 / speed : Math.min(1, (room - 2 * isGap.filter(Boolean).length) / sum);
+  const quick = scale < 0.6;                  // too fast for a zoom on each flight: keep the camera calm
+  const packed = speed ? scale : Math.min(1, room / sum);
+  const beats = natural.map((n) => (quick ? Math.max(0.25, Math.round(n * packed * 4) / 4) : Math.max(2, Math.round(n * scale))));
+  const gaps = isGap.map((g) => (g && !quick ? GAP : 0));
+  const end = Math.round((INTRO + gaps.reduce((a, b) => a + b, 0)) / BEAT + beats.reduce((a, b) => a + b, 0)) * BEAT;
+  return { beats, gaps, quick, end, duration: end + OUTRO };
+}
 
+export function buildTimeline(list, airports, { title = "", withYear = false, speed = null, target = 60 } = {}) {
+  const { beats, gaps, quick, end, duration } = planTiming(list, airports, { speed, target });
   const flights = [], repeats = new Map(), places = new Map();
   let t = INTRO, total = 0, x = null;
   list.forEach((f, i) => {
@@ -106,13 +109,12 @@ export function buildTimeline(list, airports, { title = "", withYear = false, ta
     const pts = route(a, b, x0, repeats.get(key) || 0);
     repeats.set(key, (repeats.get(key) || 0) + 1);
     const box = bounds(pts), km = distanceKm(a, b);
-    const gap = isGap(i) && !quick ? GAP : 0;
-    const beats = quick ? Math.max(0.25, Math.round(natural[i] * packed * 4) / 4) : Math.max(2, Math.round(natural[i] * scale));
+    const gap = gaps[i];
     const fit = Math.min(MAX_VIEW, Math.max((box[2] - box[0]) * 1.45, ((box[3] - box[1]) * 1.45 * W) / 800, 9));
     flights.push({ a, b, from: f.from, to: f.to, date: f.date, pts, box, km, before: total, fit, gap, length: pts.length_,
-      start: pts[0], end: pts[pts.length - 1], t0: t + gap, t1: t + gap + beats * BEAT, color: PALETTE[i % PALETTE.length] });
+      start: pts[0], end: pts[pts.length - 1], t0: t + gap, t1: t + gap + beats[i] * BEAT, color: PALETTE[i % PALETTE.length] });
     for (const [code, p] of [[f.from, a], [f.to, b]]) if (!places.has(code)) places.set(code, p);
-    t += gap + beats * BEAT;
+    t += gap + beats[i] * BEAT;
     total += km;
     x = pts[pts.length - 1][0];
   });
@@ -122,9 +124,8 @@ export function buildTimeline(list, airports, { title = "", withYear = false, ta
     f.w1 = w(flights[i + 1] || f);
   });
   // The jump between two copies of the map must not show: move the camera to the nearest copy.
-  const end = Math.round(t / BEAT) * BEAT;
   const cut = bestCut(flights);
-  const tl = { flights, end, duration: end + OUTRO, intro: INTRO, km: total, quick, cut, title, withYear,
+  const tl = { flights, end, duration, intro: INTRO, km: total, quick, cut, title, withYear,
     cities: new Set([...places.values()].map((p) => p.city + p.country)).size };
   tl.world = worldView(tl);
   // Follow quick flights only as closely as keeps the plane in view; failing that, show the whole map.

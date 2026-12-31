@@ -1,5 +1,5 @@
 import { parseFlights, orderFlights, inRange, checkFlights, rangeLabel, buildPrompt } from "./flights.js";
-import { buildTimeline, camera } from "./timeline.js";
+import { buildTimeline, planTiming, camera } from "./timeline.js";
 import { Tiles, prepareMap, drawFrame } from "./draw.js";
 import { compose, RATE } from "./music.js";
 import { exportVideo, canExport } from "./export.js";
@@ -33,7 +33,7 @@ const store = (() => {
   }
 })();
 const state = { flights: Array.isArray(store.flights) ? store.flights : [], mode: store.mode || "year", from: store.from || thisYear, to: store.to || thisYear,
-  length: store.length || "60", unit: store.unit || "km", music: store.music !== false };
+  speed: store.speed || "auto", unit: store.unit || "km", music: store.music !== false };
 const save = () => {
   try {
     localStorage.setItem("flight-reel", JSON.stringify(state));
@@ -204,8 +204,26 @@ $("clear").addEventListener("click", () => {
   refresh();
 });
 
-for (const id of ["length", "unit"]) {
-  $(id).value = state[id];
+// Longer videos would use too much memory in the browser.
+const LONGEST = 300;
+const SPEEDS = [["auto", "Automatic"], ["0.5", "Very slow"], ["0.75", "Slow"], ["1", "Normal"], ["1.5", "Fast"], ["2", "Very fast"], ["3", "Super fast"], ["5", "Fastest"]];
+for (const [value, name] of SPEEDS) $("speed").add(new Option(name, value));
+const speedOf = (value) => ({ speed: value === "auto" ? null : +value });
+const lasts = (s) => (s < 90 ? `${Math.round(s)} s` : `${Math.floor(Math.round(s) / 60)} min${Math.round(s) % 60 ? ` ${Math.round(s) % 60} s` : ""}`);
+
+/** Say in the menu how long the video would be at each speed. */
+function showSpeeds(list) {
+  for (const option of $("speed").options) {
+    const [, name] = SPEEDS.find(([v]) => v === option.value), length = planTiming(list, airports, speedOf(option.value)).duration;
+    option.disabled = length > LONGEST;
+    option.textContent = `${name}, ${option.disabled ? "too long" : lasts(length)}`;
+  }
+  if ($("speed").selectedOptions[0]?.disabled ?? true) $("speed").value = state.speed = "auto";
+}
+
+$("unit").value = state.unit;
+if (SPEEDS.some(([v]) => v === state.speed)) $("speed").value = state.speed;
+for (const id of ["speed", "unit"]) {
   $(id).addEventListener("change", () => {
     state[id] = $(id).value;
     refresh();
@@ -231,7 +249,8 @@ function refresh() {
   $("list").replaceChildren(...chosen.map((f, i) => row(f, problems[i])));
 
   const good = chosen.filter((_, i) => !problems[i]?.error), mine = good.length > 0, shown = mine ? good : SAMPLE;
-  tl = buildTimeline(shown, airports, { title: rangeLabel(mine ? range() : null, shown), target: +state.length,
+  showSpeeds(shown);
+  tl = buildTimeline(shown, airports, { ...speedOf(state.speed), title: rangeLabel(mine ? range() : null, shown), target: 60,
     withYear: new Set(shown.map((f) => f.date.slice(0, 4))).size > 1 });
   scene.miles = state.unit === "mi";
   $("done").hidden = true;
@@ -240,7 +259,7 @@ function refresh() {
   $("make-note").textContent = !canExport() ? "This browser cannot make videos. Open this page in a recent Chrome, Edge or Safari on a computer."
     : errors ? `Fix the ${errors === 1 ? "flight" : `${errors} flights`} marked in red first.`
     : !mine ? "Add your flights first. The preview shows an example."
-    : `The video will be ${Math.round(tl.duration)} seconds long.${tl.quick ? " With this many flights the camera stays further out. Choose a longer length to see each one closer." : ""}`;
+    : `The video will be ${lasts(tl.duration)} long.${tl.quick ? " At this speed the camera stays further out. Choose a slower one to see each flight closer." : ""}`;
   $("caption").textContent = mine ? "" : `Example: one real year, ${SAMPLE.length} flights`;
   player.t = Math.min(player.t, tl.duration - 0.01);
   sound = null;
@@ -359,7 +378,7 @@ $("make").addEventListener("click", async () => {
     link = URL.createObjectURL(out.blob);
     const file = new File([out.blob], `flights-${tl.title.replace("–", "-")}.mp4`, { type: "video/mp4" });
     Object.assign($("save"), { href: link, download: file.name });
-    $("done-note").textContent = `Your video is ready: ${Math.round(tl.duration)} seconds, ${(out.blob.size / 1e6).toFixed(0)} MB.`
+    $("done-note").textContent = `Your video is ready: ${lasts(tl.duration)}, ${(out.blob.size / 1e6).toFixed(0)} MB.`
       + (out.video !== "avc" ? " This browser could not make the most common video format, so some apps may refuse it. Chrome, Edge or Safari usually can." : "")
       + (tracks && !out.audio ? " This browser could not add the music." : "");
     $("share").hidden = !navigator.canShare?.({ files: [file] });

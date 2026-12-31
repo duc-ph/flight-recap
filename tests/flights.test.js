@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseFlights, orderFlights, checkFlights, inRange, validDate, rangeLabel, shortDate, buildPrompt } from "../js/flights.js";
+import { stamped } from "../tools/stamp.js";
 import { buildTimeline, camera, distanceKm, BEAT, MAP_H, FOCUS_Y, W, near } from "../js/timeline.js";
 
 const airports = new Map(JSON.parse(readFileSync(new URL("../assets/airports.json", import.meta.url)))
@@ -78,6 +79,23 @@ test("camera is smooth, finite and inside the map for any number of flights", ()
   }
 });
 
+test("speed changes the length, and every speed has a sane camera", () => {
+  const list = many(15), length = (speed) => buildTimeline(list, airports, { speed }).duration;
+  const all = [0.5, 0.75, 1, 1.5, 2, 3, 5].map(length);
+  for (let i = 1; i < all.length; i++) assert.ok(all[i] < all[i - 1] - 1, `lengths ${all}`);
+  for (const speed of [0.5, 0.75, 1.5, 2, 3, 5]) {
+    const tl = buildTimeline(list, airports, { speed });
+    assert.equal(tl.flights.at(-1).t1 <= tl.end + BEAT, true);
+    let prev = null;
+    for (let t = 0; t < tl.duration; t += 1 / 30) {
+      const c = camera(tl, t);
+      if (prev) prev[0] = near(prev[0], c[0]);
+      if (prev) assert.ok(Math.abs(c[0] - prev[0]) / prev[2] < 0.2, `speed ${speed} jumps at ${t}`);
+      prev = c;
+    }
+  }
+});
+
 test("distances match known great circles", () => {
   const d = (a, b) => distanceKm(airports.get(a), airports.get(b));
   assert.ok(Math.abs(d("SFO", "HKG") - 11128) < 15 && Math.abs(d("DAD", "SGN") - 605) < 5 && Math.abs(d("LHR", "JFK") - 5540) < 15);
@@ -87,4 +105,8 @@ test("the overview map is cut where no route crosses", () => {
   const cut = (text) => buildTimeline(parseFlights(text).flights, airports).cut;
   assert.equal(cut("2026-01-01, LHR, JFK\n2026-01-02, JFK, LHR"), -170);
   assert.equal(cut("2026-01-01, SFO, HKG\n2026-01-02, HKG, SFO"), -30);
+});
+
+test("index.html names the current version of every file", () => {
+  assert.equal(readFileSync(new URL("../index.html", import.meta.url), "utf8"), stamped(), "run: npm run stamp");
 });
