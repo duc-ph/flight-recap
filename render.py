@@ -22,6 +22,7 @@ W, H, MAP_H, FPS = 1080, 1920, 1290, 30
 FOCUS_Y = 730            # screen y of the camera centre, below the title
 LON0 = -30.0             # longitudes are unwrapped to [LON0, LON0 + 360): the Pacific is unbroken
 MAX_LAT = 82.0
+EARTH_KM = 40075         # equator
 TEX_PPD = 60             # pixels per degree of the largest texture level
 LEVELS = 5
 INTRO, OUTRO, GAP = 1.6, 4.5, 0.9
@@ -459,6 +460,7 @@ def frame(t):
     gradient(c, MAP_H - 330, MAP_H, 0, 1)
     c.restore()
     km = REC["km"] if cur == len(fl) else fl[cur]["before"] + fl[cur]["km"] * u
+    rounds = f"{km / EARTH_KM:.2f}× around the Earth"
     if f:
         a = min((t - f["t0"]) / 0.2, 1, (f["t1"] - t) / 0.12)
         text(c, f"{REC['year']}   /   FLIGHT {cur + 1} OF {len(fl)}", 160, MONO, YELLOW, spacing=1)
@@ -469,13 +471,16 @@ def frame(t):
         text(c, "A YEAR IN FLIGHTS", 160, MONO, YELLOW, a, spacing=1)
         text(c, str(REC["year"]), 290, HUGE, 0xFFFFFFFF, a)
     elif cur < len(fl):
-        text(c, f"{km:,.0f} km flown", 1232, MID, 0xFFFFFFFF, min((t - INTRO) / 0.3, 1))
+        a = min((t - INTRO) / 0.3, 1)
+        text(c, f"{km:,.0f} km flown", 1200, MID, 0xFFFFFFFF, a)
+        text(c, rounds, 1258, MONO, YELLOW, a)
     else:
         a = min((t - REC["end"]) / 0.5, 1)
         text(c, f"{REC['year']}   /   A YEAR IN FLIGHTS", 160, MONO, YELLOW, a, spacing=1)
-        text(c, f"{len(fl)} flights, {REC['cities']} cities", 262, BIG, 0xFFFFFFFF, a)
-        text(c, f"{km / 40075:.1f}× around the Earth", 340, MONO_M, 0xFFE4EEF2, a)
-        text(c, f"{km:,.0f} km flown", 1232, MID, 0xFFFFFFFF)
+        text(c, rounds, 262, BIG, 0xFFFFFFFF, a)
+        text(c, f"{len(fl)} flights, {REC['cities']} cities", 340, MONO_M, 0xFFE4EEF2, a)
+        text(c, f"{km:,.0f} km flown", 1200, MID, 0xFFFFFFFF)
+        text(c, rounds, 1258, MONO, YELLOW, 1 - a)
 
     # Overview map
     c.save()

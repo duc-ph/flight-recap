@@ -20,6 +20,7 @@
     {"date": "2026-06-13", "from": "SFO", "to": "BOS", "flight": "UA 1015"},
     {"date": "2026-06-23", "from": "BOS", "to": "SFO", "flight": "UA 2107"},
     {"date": "2026-09-09", "from": "SFO", "to": "DFW", "flight": "UA 2842"},
+    {"date": "2026-09", "from": "DFW", "to": "SFO", "flight": null},
     {"date": "2026-12-07", "from": "SFO", "to": "HKG", "flight": "UA 869"},
     {"date": "2026-12-08", "from": "HKG", "to": "SGN", "flight": "UA 152"},
     {"date": "2026-12-25", "from": "SGN", "to": "NRT", "flight": "UA 7904"},
