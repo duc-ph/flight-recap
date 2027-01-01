@@ -255,13 +255,13 @@ function refresh() {
   tl = buildTimeline(shown, airports, { ...speedOf(state.speed), title: rangeLabel(mine ? range() : null, shown), target: 60,
     withYear: new Set(shown.map((f) => f.date.slice(0, 4))).size > 1 });
   scene.miles = state.unit === "mi";
-  $("done").hidden = true;
+  closeResult();
   $("error").textContent = "";
   $("make").disabled = !mine || errors > 0 || !canExport();
   $("make-note").textContent = !canExport() ? "This browser cannot make videos. Open this page in a recent Chrome, Edge or Safari on a computer."
     : errors ? `Fix the ${errors === 1 ? "flight" : `${errors} flights`} marked in red first.`
     : !mine ? "Add your flights first. The preview shows an example."
-    : `The video will be ${lasts(tl.duration)} long.${tl.quick ? " At this speed the camera stays further out. Choose a slower one to see each flight closer." : ""}`;
+    : tl.quick ? "At this speed the camera stays further out. Choose a slower one to see each flight closer." : "";
   $("caption").textContent = mine ? "" : `Example: one real year, ${SAMPLE.length} flights`;
   player.t = share * tl.duration;
   sound = null;
@@ -361,6 +361,40 @@ $("sound").addEventListener("click", () => {
 // ---------- export ----------
 
 let exporting = null, link = null;
+
+/** Show the finished video in place of the button that made it. */
+async function showResult(out, signal) {
+  const file = new File([out.blob], `flights-${tl.title.replace("–", "-")}.mp4`, { type: "video/mp4" });
+  player.t = tl.duration - 0.01;               // the closing picture is the cover
+  await scene.globe.ready(camera(tl, player.t), view.width).catch(() => {});
+  signal.throwIfAborted();
+  paint();
+  link = URL.createObjectURL(file);
+  $("result").poster = view.toDataURL("image/jpeg", 0.9);
+  $("result").src = link;
+  const download = () => Object.assign(document.createElement("a"), { href: link, download: file.name }).click();
+  // On phones the share sheet saves to the photo library too. A download would end up in a files folder.
+  const sheet = matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] });
+  $("save").textContent = sheet ? "Save or share" : "Save video";
+  $("save").onclick = () => (sheet ? navigator.share({ files: [file] }).catch((e) => e.name !== "AbortError" && download()) : download());
+  $("done-note").textContent = [`${lasts(tl.duration)}, ${(out.blob.size / 1e6).toFixed(0)} MB.`,
+    /iPhone|iPad/.test(navigator.userAgent) && sheet && "To keep it in Photos, choose Save Video.",
+    out.video !== "avc" && "This browser could not make the most common video format, so some apps may refuse it. Chrome, Edge or Safari usually can.",
+    state.music && !out.audio && "This browser could not add the music."].filter(Boolean).join(" ");
+  $("done").hidden = false;
+  $("done").scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+function closeResult() {
+  $("done").hidden = true;
+  $("make").hidden = !!exporting;
+  if (!link) return;
+  $("result").pause();
+  $("result").removeAttribute("src");
+  $("result").load();
+  URL.revokeObjectURL(link);
+  link = null;
+}
 const cancelExport = () => exporting?.abort();
 $("cancel").addEventListener("click", cancelExport);
 
@@ -368,7 +402,7 @@ $("make").addEventListener("click", async () => {
   const job = (exporting = new AbortController()), wasPlaying = player.playing, stage = $("stage");
   setPlaying(false);
   $("error").textContent = "";
-  $("done").hidden = $("make").hidden = true;
+  closeResult();
   $("working").hidden = false;
   $("bar").value = 0;
   const wake = await navigator.wakeLock?.request("screen").catch(() => null);
@@ -383,16 +417,7 @@ $("make").addEventListener("click", async () => {
     }
     stage.textContent = "Making the video. Keep this tab open and in front.";
     const out = await exportVideo(tl, scene, tracks, { signal: job.signal, onProgress: (p) => ($("bar").value = 0.1 + 0.9 * p) });
-    if (link) URL.revokeObjectURL(link);
-    link = URL.createObjectURL(out.blob);
-    const file = new File([out.blob], `flights-${tl.title.replace("–", "-")}.mp4`, { type: "video/mp4" });
-    Object.assign($("save"), { href: link, download: file.name });
-    $("done-note").textContent = `Your video is ready: ${lasts(tl.duration)}, ${(out.blob.size / 1e6).toFixed(0)} MB.`
-      + (out.video !== "avc" ? " This browser could not make the most common video format, so some apps may refuse it. Chrome, Edge or Safari usually can." : "")
-      + (tracks && !out.audio ? " This browser could not add the music." : "");
-    $("share").hidden = !navigator.canShare?.({ files: [file] });
-    $("share").onclick = () => navigator.share({ files: [file] }).catch(() => {});
-    $("done").hidden = false;
+    await showResult(out, job.signal);
   } catch (e) {
     if (!job.signal.aborted) {
       console.error(e);
@@ -402,8 +427,8 @@ $("make").addEventListener("click", async () => {
     wake?.release().catch(() => {});
     exporting = null;
     $("working").hidden = true;
-    $("make").hidden = false;
-    if (wasPlaying) setPlaying(true);
+    $("make").hidden = !$("done").hidden;
+    if (wasPlaying && $("done").hidden) setPlaying(true);
   }
 });
 

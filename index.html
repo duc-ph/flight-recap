@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#020b1c">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23123a75'/><path d='M5 23Q13 7 26 10' fill='none' stroke='%23ff8a75' stroke-width='3' stroke-linecap='round'/><circle cx='26' cy='10' r='4' fill='%23ffd45e'/></svg>">
 <link rel="preload" href="assets/fonts/DMSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4f2f7b1c">
+<link rel="stylesheet" href="style.css?v=5f6ae88d">
 </head>
 <body>
 <header>
@@ -67,9 +67,10 @@
         <p><span id="stage" role="status"></span> <button type="button" class="link" id="cancel">Cancel</button></p>
       </div>
       <div id="done" hidden>
-        <p id="done-note" role="status"></p>
-        <a class="primary big" id="save">Save video</a>
-        <button type="button" id="share" hidden>Share</button>
+        <h3 role="status">Your video is ready</h3>
+        <video id="result" controls playsinline preload="metadata" aria-label="Your video"></video>
+        <button type="button" class="primary big" id="save"></button>
+        <p id="done-note" class="quiet"></p>
       </div>
       <p id="error" role="alert"></p>
     </section>
@@ -99,6 +100,6 @@
   <p>Distances are great-circle distances. Map: NASA Blue Marble and Natural Earth. Airports: OurAirports. The music is original and free to use.</p>
 </footer>
 <script type="importmap">{"imports":{"./js/draw.js":"./js/draw.js?v=fe694a9e","./js/export.js":"./js/export.js?v=8ebee25b","./js/flights.js":"./js/flights.js?v=017850ad","./js/globe.js":"./js/globe.js?v=00769f4b","./js/music.js":"./js/music.js?v=5c8f7d75","./js/timeline.js":"./js/timeline.js?v=2a8e2793"}}</script>
-<script type="module" src="js/app.js?v=7bbbe11c"></script>
+<script type="module" src="js/app.js?v=89df6393"></script>
 </body>
 </html>
