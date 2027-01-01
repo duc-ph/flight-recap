@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseFlights, orderFlights, checkFlights, inRange, validDate, rangeLabel, shortDate, buildPrompt } from "../js/flights.js";
+import { audioMeta } from "../js/export.js";
 import { stamped } from "../tools/stamp.js";
 import { buildTimeline, camera, projector, atArc, progress, currentIndex, inPicture, toVec, distanceKm, BEAT, near } from "../js/timeline.js";
 
@@ -125,6 +126,13 @@ test("the overview map is cut where no route crosses", () => {
   const cut = (text) => buildTimeline(parseFlights(text).flights, airports).cut;
   assert.equal(cut("2026-01-01, LHR, JFK\n2026-01-02, JFK, LHR"), -170);
   assert.equal(cut("2026-01-01, SFO, HKG\n2026-01-02, HKG, SFO"), -30);
+});
+
+test("AAC sound is described correctly, whatever the browser says", () => {
+  const safari = { decoderConfig: { codec: "mp4a.40.2", sampleRate: 48000, numberOfChannels: 2, description: new Uint8Array([3, 25, 0, 0, 0, 4, 17]).buffer } };
+  assert.deepEqual([...audioMeta("aac", safari).decoderConfig.description], [0x11, 0x90]);
+  assert.equal(audioMeta("opus", safari), safari);
+  assert.equal(audioMeta("aac", undefined), undefined);
 });
 
 test("index.html names the current version of every file", () => {

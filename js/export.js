@@ -17,6 +17,15 @@ async function pick(Encoder, list, base) {
   return null;
 }
 
+/** Describe AAC sound ourselves: Safari 26 hands over a whole ES descriptor in place of the two-byte
+    AudioSpecificConfig (WebKit bug 302253), and then players cannot read the sound and stay silent. */
+export function audioMeta(codec, meta) {
+  if (codec !== "aac" || !meta?.decoderConfig) return meta;
+  const rates = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000], channels = 2, lowComplexity = 2;
+  const bits = (lowComplexity << 11) | (rates.indexOf(RATE) << 7) | (channels << 3);
+  return { ...meta, decoderConfig: { codec: "mp4a.40.2", sampleRate: RATE, numberOfChannels: channels, description: new Uint8Array([bits >> 8, bits & 255]) } };
+}
+
 export const canExport = () => typeof VideoEncoder !== "undefined";
 
 export async function exportVideo(tl, scene, sound, { onProgress, signal }) {
@@ -39,7 +48,7 @@ export async function exportVideo(tl, scene, sound, { onProgress, signal }) {
   let aenc;
   try {
     if (audio) {
-      aenc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, meta), error: fail });
+      aenc = new AudioEncoder({ output: (chunk, meta) => muxer.addAudioChunk(chunk, audioMeta(audio.name, meta)), error: fail });
       aenc.configure(audio.config);
       const step = RATE / 10;
       for (let i = 0; i < sound[0].length; i += step) {
